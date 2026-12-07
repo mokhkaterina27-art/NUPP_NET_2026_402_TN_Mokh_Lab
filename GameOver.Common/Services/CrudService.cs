@@ -52,7 +52,6 @@ public class CrudService<T> : ICrudService<T> where T : IEntity
         {
             throw new KeyNotFoundException($"Неможливо оновити: елемент з Id {element.Id} не знайдено.");
         }
-
         _storage[element.Id] = element;
     }
 
