@@ -36,6 +36,26 @@ public class Order : IEntity
         CustomerId = customer.Id;
     }
 
+    public static Order CreateNew()
+    {
+        var random = Random.Shared;
+        var order = new Order
+        {
+            CustomerId = Guid.NewGuid(),
+            TotalAmount = random.Next(200, 60000),
+            CreatedAt = DateTime.Now.AddDays(-random.Next(0, 365)),
+            Status = (OrderStatus)random.Next(0, 3)
+        };
+
+        int itemsCount = random.Next(1, 6);
+        for (int i = 0; i < itemsCount; i++)
+        {
+            order.ProductIds.Add(Guid.NewGuid());
+        }
+
+        return order;
+    }
+
     public void AddProduct(Product product)
     {
         ArgumentNullException.ThrowIfNull(product);
