@@ -35,7 +35,7 @@ public abstract class Product : IEntity
     protected Product()
     {
         Id = Guid.NewGuid();
-        _createdCount++;
+        Interlocked.Increment(ref _createdCount);
     }
 
     protected Product(string title, string brand, decimal price, int stockQuantity, DateTime releaseDate) : this()

@@ -28,7 +28,7 @@ public class VideoGame : Product
         IsDigital = isDigital;
     }
 
-    public static VideoGame CreateRandom()
+    public static VideoGame CreateNew()
     {
         var random = Random.Shared;
         string title = RandomTitles[random.Next(RandomTitles.Length)];
