@@ -7,7 +7,7 @@ using GameOver.Common.Interfaces;
 
 namespace GameOver.Common.Services;
 
-public class CrudServiceAsync<T> : ICrudServiceAsync<T> where T : IEntity
+public class CrudServiceAsync<T> : ICrudServiceAsync<T>, IEnumerable<T> where T : IEntity
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {

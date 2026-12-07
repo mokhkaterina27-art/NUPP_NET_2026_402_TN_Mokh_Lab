@@ -1,6 +1,6 @@
 namespace GameOver.Common.Interfaces;
 
-public interface ICrudServiceAsync<T> : IEnumerable<T>
+public interface ICrudServiceAsync<T>
 {
     public Task<bool> CreateAsync(T element);
 
