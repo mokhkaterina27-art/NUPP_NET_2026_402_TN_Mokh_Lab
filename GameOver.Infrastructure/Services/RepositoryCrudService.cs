@@ -20,6 +20,11 @@ public class RepositoryCrudService<T> : ICrudServiceAsync<T> where T : class, ID
     private readonly IEntityRepository<T> _repository;
     private readonly SemaphoreSlim _lock = new(1, 1);
 
+    public RepositoryCrudService(IEntityRepository<T> repository)
+        : this(repository, Path.Combine(AppContext.BaseDirectory, "Data", $"{typeof(T).Name}.json"))
+    {
+    }
+
     public RepositoryCrudService(IEntityRepository<T> repository, string filePath)
     {
         ArgumentNullException.ThrowIfNull(repository);

@@ -15,6 +15,18 @@ public class ProductRepository : Repository<ProductModel>
     }
 }
 
+public class VideoGameRepository : Repository<VideoGameModel>
+{
+    public VideoGameRepository(GameOverContext context) : base(context)
+    {
+    }
+
+    protected override IQueryable<VideoGameModel> Query()
+    {
+        return base.Query().Include(g => g.PriceHistory);
+    }
+}
+
 public class CustomerRepository : Repository<CustomerModel>
 {
     public CustomerRepository(GameOverContext context) : base(context)
@@ -37,7 +49,7 @@ public class OrderRepository : Repository<OrderModel>
     {
         return base.Query()
             .Include(o => o.Customer)
-            .Include(o => o.Items)
+            .Include(o => o.Items).ThenInclude(i => i.Product)
             .Include(o => o.Payment);
     }
 }
