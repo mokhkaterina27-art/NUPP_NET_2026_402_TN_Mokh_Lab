@@ -1,0 +1,33 @@
+@baseUrl = https://localhost:7080
+
+GET {{baseUrl}}/api/games?page=1&pageSize=5
+Accept: application/json
+
+###
+
+POST {{baseUrl}}/api/games
+Content-Type: application/json
+
+{
+  "title": "Сталкер 2: Серце Чорнобиля",
+  "publisher": "GSC Game World",
+  "price": 1499.00,
+  "stockQuantity": 25,
+  "releaseDate": "2024-11-20",
+  "genre": "Шутер",
+  "platform": "PC",
+  "ageRating": 18,
+  "isDigital": true
+}
+
+###
+
+GET {{baseUrl}}/api/customers?page=1&pageSize=5
+Accept: application/json
+
+###
+
+GET {{baseUrl}}/api/orders?page=1&pageSize=5
+Accept: application/json
+
+###

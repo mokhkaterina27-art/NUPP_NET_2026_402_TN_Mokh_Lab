@@ -127,7 +127,6 @@ public class CrudServiceAsyncTests : IDisposable
         var expectedIds = items.Skip((page - 1) * amount).Take(amount).Select(p => p.Id);
         Assert.Equal(expectedIds, pageItems.Select(p => p.Id));
     }
-
     [Theory]
     [InlineData(0, 10)]
     [InlineData(-1, 10)]
