@@ -1,9 +1,10 @@
 using GameOver.Infrastructure.Models;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace GameOver.Infrastructure;
 
-public class GameOverContext : DbContext
+public class GameOverContext : IdentityDbContext<ApplicationUser>
 {
     public GameOverContext(DbContextOptions<GameOverContext> options) : base(options)
     {
@@ -22,6 +23,7 @@ public class GameOverContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(GameOverContext).Assembly);
     }
 

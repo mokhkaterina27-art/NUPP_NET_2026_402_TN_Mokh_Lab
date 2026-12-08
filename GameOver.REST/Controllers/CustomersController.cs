@@ -1,9 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using GameOver.Common.Interfaces;
+using GameOver.Infrastructure.Identity;
 using GameOver.Infrastructure.Models;
 using GameOver.REST.Extensions;
 using GameOver.REST.Mapping;
 using GameOver.REST.Models;
+using GameOver.REST.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GameOver.REST.Controllers;
@@ -11,18 +14,26 @@ namespace GameOver.REST.Controllers;
 [ApiController]
 [Route("api/customers")]
 [Produces("application/json")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class CustomersController : ControllerBase
 {
     private readonly ICrudServiceAsync<CustomerModel> _customers;
     private readonly ICrudServiceAsync<OrderModel> _orders;
+    private readonly CurrentUserService _currentUser;
 
-    public CustomersController(ICrudServiceAsync<CustomerModel> customers, ICrudServiceAsync<OrderModel> orders)
+    public CustomersController(
+        ICrudServiceAsync<CustomerModel> customers,
+        ICrudServiceAsync<OrderModel> orders,
+        CurrentUserService currentUser)
     {
         _customers = customers;
         _orders = orders;
+        _currentUser = currentUser;
     }
 
     [HttpGet]
+    [Authorize(Roles = AppRoles.Staff)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResponse<CustomerResponse>>> GetAll(
@@ -39,7 +50,23 @@ public class CustomersController : ControllerBase
         });
     }
 
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<CustomerResponse>> GetMe()
+    {
+        var customer = await _currentUser.GetCustomerAsync(User);
+        if (customer is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(customer.ToResponse());
+    }
+
     [HttpGet("{id:guid}")]
+    [Authorize(Roles = AppRoles.Staff)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CustomerResponse>> GetById(Guid id)
@@ -54,6 +81,7 @@ public class CustomersController : ControllerBase
     }
 
     [HttpGet("{id:guid}/orders")]
+    [Authorize(Roles = AppRoles.Staff)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IEnumerable<OrderResponse>>> GetOrders(Guid id)
@@ -73,6 +101,7 @@ public class CustomersController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = AppRoles.Staff)]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -89,6 +118,7 @@ public class CustomersController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Roles = AppRoles.Staff)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -106,6 +136,7 @@ public class CustomersController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = AppRoles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)

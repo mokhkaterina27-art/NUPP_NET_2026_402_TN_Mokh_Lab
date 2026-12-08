@@ -1,9 +1,11 @@
 using System.ComponentModel.DataAnnotations;
 using GameOver.Common.Interfaces;
+using GameOver.Infrastructure.Identity;
 using GameOver.Infrastructure.Models;
 using GameOver.REST.Extensions;
 using GameOver.REST.Mapping;
 using GameOver.REST.Models;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -21,6 +23,7 @@ public class GamesController : ControllerBase
         _games = games;
     }
 
+    [AllowAnonymous]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -38,6 +41,7 @@ public class GamesController : ControllerBase
         });
     }
 
+    [AllowAnonymous]
     [HttpGet("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -52,6 +56,9 @@ public class GamesController : ControllerBase
         return Ok(game.ToResponse());
     }
 
+    [Authorize(Roles = AppRoles.Staff)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -70,6 +77,9 @@ public class GamesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = created.PublicId }, created.ToResponse());
     }
 
+    [Authorize(Roles = AppRoles.Staff)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpPut("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -92,6 +102,9 @@ public class GamesController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = AppRoles.Staff)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpPatch("{id:guid}/price")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -115,6 +128,9 @@ public class GamesController : ControllerBase
         return Ok(updated.ToResponse());
     }
 
+    [Authorize(Roles = AppRoles.Admin)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

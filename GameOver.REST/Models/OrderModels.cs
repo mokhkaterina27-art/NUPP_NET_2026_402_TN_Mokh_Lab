@@ -32,7 +32,7 @@ public class PaymentResponse
 
 public class OrderCreateRequest
 {
-    public Guid CustomerId { get; set; }
+    public Guid? CustomerId { get; set; }
 
     [Required]
     [MinLength(1)]

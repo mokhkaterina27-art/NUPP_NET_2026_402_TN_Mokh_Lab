@@ -1,10 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using GameOver.Common.Interfaces;
 using GameOver.Common.Models;
+using GameOver.Infrastructure.Identity;
 using GameOver.Infrastructure.Models;
 using GameOver.REST.Extensions;
 using GameOver.REST.Mapping;
 using GameOver.REST.Models;
+using GameOver.REST.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace GameOver.REST.Controllers;
@@ -12,23 +15,29 @@ namespace GameOver.REST.Controllers;
 [ApiController]
 [Route("api/orders")]
 [Produces("application/json")]
+[ProducesResponseType(StatusCodes.Status401Unauthorized)]
+[ProducesResponseType(StatusCodes.Status403Forbidden)]
 public class OrdersController : ControllerBase
 {
     private readonly ICrudServiceAsync<OrderModel> _orders;
     private readonly ICrudServiceAsync<CustomerModel> _customers;
     private readonly ICrudServiceAsync<ProductModel> _products;
+    private readonly CurrentUserService _currentUser;
 
     public OrdersController(
         ICrudServiceAsync<OrderModel> orders,
         ICrudServiceAsync<CustomerModel> customers,
-        ICrudServiceAsync<ProductModel> products)
+        ICrudServiceAsync<ProductModel> products,
+        CurrentUserService currentUser)
     {
         _orders = orders;
         _customers = customers;
         _products = products;
+        _currentUser = currentUser;
     }
 
     [HttpGet]
+    [Authorize(Roles = AppRoles.Staff)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<PagedResponse<OrderResponse>>> GetAll(
@@ -45,7 +54,28 @@ public class OrdersController : ControllerBase
         });
     }
 
+    [HttpGet("my")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IEnumerable<OrderResponse>>> GetMy()
+    {
+        var customer = await _currentUser.GetCustomerAsync(User);
+        if (customer is null)
+        {
+            return NotFound();
+        }
+
+        var orders = await _orders.ReadAllAsync();
+        return Ok(orders
+            .Where(o => o.CustomerId == customer.Id)
+            .OrderByDescending(o => o.CreatedAt)
+            .Select(o => o.ToResponse())
+            .ToList());
+    }
+
     [HttpGet("{id:guid}")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderResponse>> GetById(Guid id)
@@ -56,19 +86,46 @@ public class OrdersController : ControllerBase
             return NotFound();
         }
 
+        if (!await CanAccessAsync(order))
+        {
+            return Forbid();
+        }
+
         return Ok(order.ToResponse());
     }
 
     [HttpPost]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<OrderResponse>> Create(OrderCreateRequest request)
     {
-        var customer = await _customers.FindAsync(request.CustomerId);
-        if (customer is null)
+        CustomerModel? customer;
+        if (CurrentUserService.IsStaff(User))
         {
-            ModelState.AddModelError(nameof(request.CustomerId), "Покупця з таким Id не знайдено.");
-            return ValidationProblem(ModelState);
+            if (request.CustomerId is not Guid customerId)
+            {
+                ModelState.AddModelError(nameof(request.CustomerId), "Менеджер або адміністратор має вказати customerId.");
+                return ValidationProblem(ModelState);
+            }
+
+            customer = await _customers.FindAsync(customerId);
+            if (customer is null)
+            {
+                ModelState.AddModelError(nameof(request.CustomerId), "Покупця з таким Id не знайдено.");
+                return ValidationProblem(ModelState);
+            }
+        }
+        else
+        {
+            customer = await _currentUser.GetCustomerAsync(User);
+            if (customer is null)
+            {
+                return Problem(
+                    statusCode: StatusCodes.Status403Forbidden,
+                    title: "Профіль покупця не знайдено",
+                    detail: "Обліковий запис не пов'язаний з профілем покупця.");
+            }
         }
 
         var order = new OrderModel
@@ -126,6 +183,7 @@ public class OrdersController : ControllerBase
     }
 
     [HttpPatch("{id:guid}/status")]
+    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -136,6 +194,11 @@ public class OrdersController : ControllerBase
         if (order is null)
         {
             return NotFound();
+        }
+
+        if (!await CanAccessAsync(order))
+        {
+            return Forbid();
         }
 
         if (order.Status != OrderStatus.New)
@@ -201,6 +264,7 @@ public class OrdersController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [Authorize(Roles = AppRoles.Admin)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(Guid id)
@@ -213,5 +277,16 @@ public class OrdersController : ControllerBase
 
         await _orders.RemoveAsync(order);
         return NoContent();
+    }
+
+    private async Task<bool> CanAccessAsync(OrderModel order)
+    {
+        if (CurrentUserService.IsStaff(User))
+        {
+            return true;
+        }
+
+        var customer = await _currentUser.GetCustomerAsync(User);
+        return customer is not null && order.CustomerId == customer.Id;
     }
 }
