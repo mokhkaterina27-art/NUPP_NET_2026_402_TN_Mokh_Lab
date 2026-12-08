@@ -1,0 +1,55 @@
+@baseUrl = https://localhost:7080
+
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "buyer@gameover.ua",
+  "password": "Buyer123!"
+}
+
+###
+
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "buyer@gameover.ua",
+  "password": "Buyer123!"
+}
+
+###
+
+@token = встав_сюди_accessToken
+
+GET {{baseUrl}}/api/users/me
+Authorization: Bearer {{token}}
+
+###
+
+GET {{baseUrl}}/api/games?page=1&pageSize=5
+
+###
+
+POST {{baseUrl}}/api/games
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Сталкер 2: Серце Чорнобиля",
+  "publisher": "GSC Game World",
+  "price": 1499.00,
+  "stockQuantity": 25,
+  "releaseDate": "2024-11-20",
+  "genre": "Шутер",
+  "platform": "PC",
+  "ageRating": 18,
+  "isDigital": true
+}
+
+###
+
+GET {{baseUrl}}/api/orders/my
+Authorization: Bearer {{token}}
+
+###
